@@ -1,0 +1,42 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/cephavision/app:$COMMIT_SHA", "."]
+  - name: gcr.io/cloud-builders/docker
+    args: ["push", "${_REGION}-docker.pkg.dev/$PROJECT_ID/cephavision/app:$COMMIT_SHA"]
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - cephavision
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/cephavision/app:$COMMIT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --port=8080
+      - --cpu=1
+      - --memory=2Gi
+      - --concurrency=1
+      - --min=0
+      - --max=1
+      - --timeout=300
+      - --set-env-vars=CEPHAVISION_PRIVATE_MODE=true,CEPHAVISION_COOKIE_SECURE=true,CEPHAVISION_ALLOWED_EMAILS=${_OWNER_EMAIL},R2_ENDPOINT_URL=${_R2_ENDPOINT},R2_BUCKET=${_R2_BUCKET},CEPHAVISION_SCHEDULER_SERVICE_ACCOUNT=${_SCHEDULER_SA}
+      - --set-secrets=CEPHAVISION_DATABASE_URL=cephavision-database-url:latest,R2_ACCESS_KEY_ID=cephavision-r2-access-key:latest,R2_SECRET_ACCESS_KEY=cephavision-r2-secret-key:latest,CEPHAVISION_GOOGLE_CLIENT_ID=cephavision-google-client-id:latest,CEPHAVISION_BACKUP_FERNET_KEY=cephavision-backup-fernet-key:latest
+      - --service-account=cephavision-runtime@$PROJECT_ID.iam.gserviceaccount.com
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        SERVICE_URL="$$(gcloud run services describe cephavision --region=${_REGION} --format='value(status.url)')"
+        gcloud run services update cephavision --region=${_REGION} --update-env-vars="CEPHAVISION_SERVICE_URL=$$SERVICE_URL,CEPHAVISION_ALLOWED_ORIGINS=$$SERVICE_URL"
+images:
+  - "${_REGION}-docker.pkg.dev/$PROJECT_ID/cephavision/app:$COMMIT_SHA"
+options:
+  logging: CLOUD_LOGGING_ONLY
+substitutions:
+  _REGION: asia-south1
+  _OWNER_EMAIL: replace-with-your-google-email
+  _R2_ENDPOINT: https://replace-with-cloudflare-account-id.r2.cloudflarestorage.com
+  _R2_BUCKET: cephavision-private
+  _SCHEDULER_SA: cephavision-scheduler@replace-with-project-id.iam.gserviceaccount.com

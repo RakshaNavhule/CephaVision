@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --app-bg: #f3f8ff;
+    --ink: #0f1e4a;
+    --muted: #65769d;
+    --line: #dce8f7;
+    --blue: #1769ff;
+    --soft-blue: #eaf2ff;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    background: var(--app-bg);
+    color: var(--ink);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select { font: inherit; }
+  button:not(:disabled) { transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease, color .18s ease; }
+  button:not(:disabled):hover { transform: translateY(-1px); }
+
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid rgba(23, 105, 255, .26);
+    outline-offset: 2px;
+  }
+}
+
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #eef5fd; }
+::-webkit-scrollbar-thumb { background: #c4d3e8; border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: #a9bdd9; }
+
+@layer utilities {
+  .app-surface { background: rgba(255, 255, 255, .8); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(38, 72, 122, .07); }
+  .app-surface-soft { background: #f8fbff; border: 1px solid #e4eef9; }
+  .surface-card { background: rgba(255, 255, 255, .86); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(38, 72, 122, .07); }
+  .eyebrow { letter-spacing: .14em; text-transform: uppercase; font-size: .66rem; font-weight: 800; }
+  .text-balance { text-wrap: balance; }
+  .page-enter { animation: page-enter .42s cubic-bezier(.22, 1, .36, 1) both; }
+  .stagger-grid > * { animation: card-enter .46s cubic-bezier(.22, 1, .36, 1) both; }
+  .stagger-grid > *:nth-child(2) { animation-delay: .05s; }
+  .stagger-grid > *:nth-child(3) { animation-delay: .1s; }
+  .stagger-grid > *:nth-child(4) { animation-delay: .15s; }
+  .app-hero { background-size: 140% 140%; animation: hero-drift 18s ease-in-out infinite alternate; }
+}
+@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes card-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes hero-drift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+/* CephaVision night-study palette: designed around the radiograph, not generic dashboard chrome. */
+@layer base {
+  :root { --app-bg:#100e18; --ink:#f3efff; --muted:#aaa4c0; --line:#302b40; --blue:#a99bff; --soft-blue:#211c31; }
+  body { background:#100e18; color:#f3efff; font-family:"Inter", "Aptos", "Segoe UI", sans-serif; }
+  ::selection { background:#7560d8; color:white; }
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid #ab9dff; outline-offset:3px; }
+}
+::-webkit-scrollbar-track { background:#100e18; }
+::-webkit-scrollbar-thumb { background:#423b57; }
+@layer utilities {
+  .app-surface,.surface-card { background:#191724; border-color:#302b40; box-shadow:0 12px 32px rgba(0,0,0,.18); }
+  .app-surface-soft { background:#211e2d; border-color:#39344b; }
+  .eyebrow { letter-spacing:.11em; }
+}
+
+/* Map existing utility based pages onto the shared dark theme while preserving each page's hierarchy. */
+[class~="bg-white"],[class~="bg-white/60"],[class~="bg-white/70"],[class~="bg-white/80"],[class~="bg-white/85"],[class~="bg-white/90"],[class~="bg-white/95"] { background-color:#191724 !important; }
+[class~="bg-[#f3f8ff]"],[class~="bg-[#f8fbff]"],[class~="bg-[#f9fbff]"],[class~="bg-[#fbfdff]"],[class~="bg-[#f7faff]"],[class~="bg-[#f5f9fe]"] { background-color:#211e2d !important; }
+[class~="bg-[#edf4ff]"],[class~="bg-[#eaf2ff]"],[class~="bg-[#e8f1ff]"],[class~="bg-[#e6f0ff]"],[class~="bg-[#f1f6fd]"] { background-color:#29243b !important; }
+[class~="bg-blue-50"],[class~="bg-blue-50/80"] { background-color:#252039 !important; }
+[class~="bg-blue-100"] { background-color:#30294b !important; }
+[class~="bg-blue-600"],[class~="bg-blue-700"] { background-color:#7965df !important; }
+[class~="bg-emerald-50"],[class~="bg-emerald-50/80"] { background-color:#18332f !important; }
+[class~="bg-emerald-100"] { background-color:#21423b !important; }
+[class~="bg-amber-50"] { background-color:#352a1b !important; }
+[class~="bg-rose-50"] { background-color:#382329 !important; }
+[class~="text-[#0f1e4a]"],[class~="text-[#102052]"],[class~="text-[#122458]"],[class~="text-[#13245d]"],[class~="text-[#193168]"],[class~="text-[#17336d]"],[class~="text-[#163472]"],[class~="text-[#15306c]"],[class~="text-[#172b61]"] { color:#f3efff !important; }
+[class~="text-[#6d80a5]"],[class~="text-[#7184aa]"],[class~="text-[#8192b0]"],[class~="text-[#8293b0]"],[class~="text-[#8b9bb6]"],[class~="text-[#8a9bb6]"],[class~="text-[#7588aa]"],[class~="text-[#7285a8]"],[class~="text-[#61749a]"],[class~="text-[#64789f]"],[class~="text-[#91a2bd]"],[class~="text-[#92a1ba]"] { color:#aaa4c0 !important; }
+[class~="text-blue-600"],[class~="text-blue-700"],[class~="text-blue-800"] { color:#b2a5ff !important; }
+[class~="text-emerald-600"],[class~="text-emerald-700"] { color:#61d8b2 !important; }
+[class~="text-amber-600"],[class~="text-amber-700"],[class~="text-amber-800"] { color:#f2bc69 !important; }
+[class~="text-rose-700"] { color:#ff9caa !important; }
+[class~="border-[#dce8f7]"],[class~="border-[#d6e4f6]"],[class~="border-[#d7e4f4]"],[class~="border-[#d5e3f5]"],[class~="border-[#e3edf8]"],[class~="border-[#e4edf8]"],[class~="border-[#e8eef7]"],[class~="border-[#eaf0f8]"],[class~="border-[#e5edf7]"],[class~="border-[#e2ecf8]"] { border-color:#302b40 !important; }
+[class~="border-blue-200"],[class~="border-blue-300"],[class~="border-blue-400"] { border-color:#62558f !important; }
+[class~="border-emerald-200"] { border-color:#32695a !important; }
+[class~="border-amber-200"] { border-color:#73582f !important; }
+[class~="divide-[#eaf0f8]"],[class~="divide-[#e7eef8]"] > :not([hidden]) ~ :not([hidden]) { border-color:#302b40 !important; }
+[class~="bg-gradient-to-br"] { background-image:linear-gradient(135deg,#211c31,#171520) !important; }
+input,select,textarea { color:#f3efff; }
+input::placeholder,textarea::placeholder { color:#827b99; }
+.patient-select { color-scheme:dark; }
+.patient-select option { background-color:#191724; color:#f3efff; }
+.patient-select option:checked { background-color:#30294b; color:#ffffff; }
+@media (prefers-reduced-motion: reduce) { .app-hero { animation:none; } }
+
+/* Clinical workspace refinements: calm geometry, legible type, and restrained motion. */
+@layer base {
+  html { font-size: 16px; color-scheme: dark; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+  button, input, select, textarea { font-family: inherit; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid #b6aaff; outline-offset: 3px;
+  }
+}
+.workspace-grid {
+  position: relative;
+  isolation: isolate;
+  background-image:
+    linear-gradient(rgba(188, 176, 255, .075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(188, 176, 255, .075) 1px, transparent 1px);
+  background-size: 36px 36px, 36px 36px;
+  background-attachment: fixed;
+}
+.workspace-grid::before {
+  content: "";
+  position: fixed;
+  inset: -15%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 28% 18%, rgba(117, 96, 216, .19), transparent 38%),
+    radial-gradient(ellipse at 78% 68%, rgba(78, 99, 190, .12), transparent 40%);
+  filter: blur(2px);
+  animation: ambient-drift 28s ease-in-out infinite alternate;
+}
+.workspace-grid {
+  background-color: #100e18;
+}
+.workspace-grid > * { position: relative; z-index: 1; }
+/* Raised global type scale: dense prototype labels become comfortable reading sizes. */
+[class~="text-[9px]"] { font-size: 13px !important; }
+[class~="text-[10px]"] { font-size: 14px !important; }
+[class~="text-[11px]"] { font-size: 15px !important; }
+[class~="text-[8px]"] { font-size: 12px !important; }
+[class~="text-[12px]"] { font-size: 15px !important; }
+[class~="text-xs"] { font-size: 14px !important; line-height: 1.45 !important; }
+[class~="text-sm"] { font-size: 16px !important; line-height: 1.5 !important; }
+[class~="text-base"] { font-size: 17px !important; line-height: 1.5 !important; }
+.eyebrow { font-size: 13px !important; }
+svg[class~="h-3"], svg[class~="w-3"] { width: 14px !important; height: 14px !important; }
+svg[class~="h-3.5"], svg[class~="w-3.5"] { width: 16px !important; height: 16px !important; }
+svg[class~="h-4"], svg[class~="w-4"] { width: 18px !important; height: 18px !important; }
+button:not(:disabled) { transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease, border-color .2s ease; }
+button:not(:disabled):hover { box-shadow: 0 8px 24px rgba(121, 101, 223, .12); }
+.app-surface, .surface-card { transition: border-color .24s ease, box-shadow .24s ease; }
+.app-surface:hover, .surface-card:hover { border-color: #494064; }
+.scan-sweep { top: 0; animation: image-scan 2s linear infinite; }
+@keyframes image-scan { 0% { top: 0; opacity: .15; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { top: calc(100% - 4px); opacity: .15; } }
+@keyframes ambient-drift { from { transform: translate3d(-1.5%, -1%, 0) scale(1); opacity: .68; } to { transform: translate3d(1.5%, 1%, 0) scale(1.06); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .workspace-grid::before { animation: none; }
+  .scan-sweep { animation-duration: .01ms; animation-iteration-count: 1; }
+}
+[class~="text-[#aaa4c0]"], [class~="text-[#aaa0ca]"], [class~="text-[#aaa4c0]"] { color: #c4bfd2 !important; }
+[class~="text-[#928ba5]"], [class~="text-[#918aa5]"], [class~="text-[#928ba5]"] { color: #b4aec5 !important; }
+[class~="text-[#817b95]"], [class~="text-[#827b99]"], [class~="text-[#8a80a5]"] { color: #a9a3bb !important; }
+[class~="text-[#857ca1]"], [class~="text-[#8e86a4]"] { color: #aaa3bf !important; }
+[class~="border-[#302b40]"] { border-color: #3c3553 !important; }
+[class~="divide-[#302b40]"] > :not([hidden]) ~ :not([hidden]) { border-color: #3c3553 !important; }
+[data-density="compact"] table th, [data-density="compact"] table td { padding-top: .45rem; padding-bottom: .45rem; }
+@keyframes scan { 0% { transform: translateX(-110%); } 100% { transform: translateX(330%); } }
+.animate-scan { animation: scan 1.7s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .animate-scan { animation: none; width: 100%; opacity: .55; } }
+
+/* Compact header menus replace persistent navigation chrome on phones. */
+@media (max-width: 480px) {
+  .mobile-workspace-header { padding-inline: 12px; }
+  .workspace-grid { background-size: 28px 28px; }
+  .workspace-grid::before { opacity: .55; }
+  .page-enter { animation-duration: .28s; }
+  .stagger-grid > * { animation-duration: .3s; }
+  .app-surface, .surface-card { border-radius: 14px; }
+}
+@media (max-width: 640px) {
+  input, select, textarea { max-width: 100%; }
+  .patient-select { min-width: 0; max-width: min(52vw, 11rem) !important; }
+  button[aria-label="Open Interpretation assistant"], button[aria-label="Close Interpretation assistant"] {
+    right: 12px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+  section[role="dialog"][aria-label="Interpretation assistant"] {
+    right: 12px !important;
+    bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+    width: calc(100vw - 24px) !important;
+    height: min(680px, calc(100dvh - 170px)) !important;
+    max-height: calc(100dvh - 170px);
+  }
+}

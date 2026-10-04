@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CephaVision — Automated Cephalometric Workstation & Aariz Benchmark Hub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="brand-group">
+      <div class="brand-icon">🩻</div>
+      <div class="brand-text">
+        <h1>CephaVision Workstation</h1>
+        <p>Aariz Benchmark & Cephalometric AI System</p>
+      </div>
+    </div>
+
+    <!-- Multi-Tab Navigation Bar -->
+    <nav class="nav-tabs">
+      <button class="nav-tab-item active" data-tab="tab-workstation">🩻 Landmark Workstation</button>
+      <button class="nav-tab-item" data-tab="tab-aariz">📚 Aariz Dataset Hub</button>
+      <button class="nav-tab-item" data-tab="tab-history">📋 Patient History</button>
+      <button class="nav-tab-item" data-tab="tab-settings">⚙️ Model & Settings</button>
+    </nav>
+
+    <!-- User Profile Header & Auth Buttons -->
+    <div class="user-menu-group">
+      <div class="user-profile-badge">
+        <span class="user-avatar" id="hdrAvatar">{{ user.avatar }}</span>
+        <div class="user-details">
+          <span class="user-name" id="hdrName">{{ user.name }}</span>
+          <span class="user-role" id="hdrRole">{{ user.role }}</span>
+        </div>
+      </div>
+      <button id="btnOpenAuth" class="btn-nav-auth">Sign In / Switch</button>
+    </div>
+  </header>
+
+  <!-- Login & Signup Overlay Modal -->
+  <div id="authModal" class="modal-overlay">
+    <div class="auth-modal">
+      <button class="auth-close" id="btnCloseAuth">&times;</button>
+      <div class="auth-title">CephaVision Access</div>
+      <div class="auth-subtitle">Sign in or select a quick demo profile for review</div>
+
+      <div class="quick-roles-title">1-Click Quick Demo Login:</div>
+      <div class="quick-role-buttons">
+        <button class="btn-role-quick" data-role="orthodontist">👨‍⚕️ Dr. Orthodontist</button>
+        <button class="btn-role-quick" data-role="researcher">🔬 ML Researcher</button>
+        <button class="btn-role-quick" data-role="reviewer">🎓 Faculty Reviewer</button>
+      </div>
+
+      <hr style="border-color: var(--border-color); margin: 16px 0;">
+
+      <form id="authForm" onsubmit="event.preventDefault(); handleLoginSubmit();">
+        <div class="form-group">
+          <label>Email Address / Username</label>
+          <input type="text" id="authEmail" value="ortho.specialist@cephavision.ai" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="authPass" value="••••••••••••" required>
+        </div>
+        <button type="submit" class="btn-primary" style="margin-top: 12px;">Sign In to Workstation</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TAB 1: LANDMARK WORKSTATION -->
+  <div id="tab-workstation" class="tab-content active">
+    <main class="workstation-grid">
+      <!-- Left Sidebar Column: Upload & Controls -->
+      <div class="sidebar-column">
+        
+        <!-- Card 1: Image Input & Sample Picker -->
+        <section class="card">
+          <div class="card-title">
+            <span>1. Select / Upload X-ray</span>
+            <span class="step-num">Step 01</span>
+          </div>
+
+          <div class="upload-dropzone" id="dropzone">
+            <div class="upload-icon">📁</div>
+            <p><strong>Click to browse</strong> or drag & drop</p>
+            <span class="hint">Lateral Cephalometric X-ray (JPG, PNG, WEBP)</span>
+            <input id="imageInput" type="file" accept=".jpg,.jpeg,.png,.webp">
+          </div>
+
+          <!-- Sample X-ray Selector -->
+          <div class="sample-section">
+            <span class="sample-label">Or choose demo sample:</span>
+            <div class="sample-grid">
+              {% for sample in samples %}
+              <div class="sample-card" data-filename="{{ sample.filename }}">
+                <img src="{{ sample.url }}" alt="{{ sample.filename }}">
+                <span>Sample {{ loop.index }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <button id="predictBtn" class="btn-primary">
+            <span>🤖 Run Landmark Detection</span>
+          </button>
+
+          <div id="status" class="status-box">
+            <span>ℹ️ Select a sample X-ray or upload your own to begin.</span>
+          </div>
+        </section>
+
+        <!-- Card 2: Cephalometric Angular Analysis -->
+        <section class="card">
+          <div class="card-title">
+            <span>Cephalometric Angular Metrics</span>
+            <span class="step-num">Analysis</span>
+          </div>
+          
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-title">SNA Angle</div>
+              <div class="metric-val" id="valSNA">--°</div>
+              <div class="metric-norm">Normal: 82°±2°</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-title">SNB Angle</div>
+              <div class="metric-val" id="valSNB">--°</div>
+              <div class="metric-norm">Normal: 80°±2°</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-title">ANB Angle</div>
+              <div class="metric-val" id="valANB">--°</div>
+              <div class="metric-norm">Normal: 2°±2°</div>
+            </div>
+          </div>
+
+          <div class="class-result-box">
+            <span class="class-result-label">Skeletal Pattern:</span>
+            <span class="class-result-val" id="valSkeletalClass">Pending Detection</span>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right Main Column: Canvas & Results -->
+      <div class="main-column">
+
+        <!-- Card 3: Interactive Canvas Workstation -->
+        <section class="card viewer-card">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <button id="btnZoomIn" class="btn-tool" title="Zoom In">🔍 +</button>
+              <button id="btnZoomOut" class="btn-tool" title="Zoom Out">🔍 -</button>
+              <button id="btnResetZoom" class="btn-tool" title="Reset View">↺ Reset View</button>
+            </div>
+
+            <div class="toolbar-group">
+              <button id="btnTogglePoints" class="btn-tool active" title="Toggle Landmarks">📍 Points</button>
+              <button id="btnToggleLabels" class="btn-tool active" title="Toggle Labels">🏷️ Labels</button>
+              <button id="btnToggleLines" class="btn-tool active" title="Toggle Cephalometric Lines">📐 Planes & Lines</button>
+            </div>
+          </div>
+
+          <div class="canvas-viewport" id="viewport">
+            <div id="placeholder" class="empty-placeholder">
+              <span style="font-size: 48px; opacity:0.4;">🩻</span>
+              <h3>No Radiograph Loaded</h3>
+              <p>Choose a sample X-ray or upload an image to view detected landmarks</p>
+            </div>
+            <canvas id="canvas"></canvas>
+
+            <div id="tooltip" class="canvas-tooltip">
+              <div id="ttTitle" style="font-weight:700; color:var(--primary-cyan)">Landmark</div>
+              <div id="ttMeta" style="font-size:10px; color:var(--text-muted)">Category • (X, Y)</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 4: Detailed Landmark Table & Export -->
+        <section class="card">
+          <div class="table-header-controls">
+            <div class="category-filters">
+              <button class="filter-chip active" data-cat="all">All Points (19)</button>
+              <button class="filter-chip" data-cat="Skeletal">Skeletal (14)</button>
+              <button class="filter-chip" data-cat="Dental">Dental (2)</button>
+              <button class="filter-chip" data-cat="Soft Tissue">Soft Tissue (3)</button>
+            </div>
+
+            <div class="search-box">
+              <input type="text" id="searchInput" placeholder="Search landmark name...">
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Landmark Name</th>
+                  <th>Symbol</th>
+                  <th>Category</th>
+                  <th>Coordinates (X, Y)</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="landmarkTable">
+                <tr>
+                  <td colspan="6" style="text-align:center; color: var(--text-dim); padding: 20px;">
+                    No prediction data available yet.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="export-group">
+            <button id="btnExportCSV" class="btn-secondary">📥 Export CSV</button>
+            <button id="btnExportJSON" class="btn-secondary">📋 Export JSON</button>
+            <button id="btnPrintReport" class="btn-secondary">🖨️ Print Summary</button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- TAB 2: AARIZ BENCHMARK DATASET HUB -->
+  <div id="tab-aariz" class="tab-content">
+    <main>
+      <div class="aariz-hero">
+        <div class="aariz-hero-header">
+          <div class="aariz-title-group">
+            <h2>📚 Aariz Benchmark Dataset Hub</h2>
+            <p><strong>Aariz</strong> is a flagship benchmark dataset for automatic cephalometric landmark detection and Cervical Vertebral Maturation (CVM) stage classification, published in <em>Nature Scientific Data</em> (2025).</p>
+            <div class="aariz-links">
+              <a href="{{ aariz.github }}" target="_blank" class="aariz-btn-link">⭐ GitHub Repository (manwaarkhd/aariz)</a>
+              <a href="{{ aariz.nature_doi }}" target="_blank" class="aariz-btn-link">📄 Nature Scientific Data Article</a>
+              <a href="{{ aariz.figshare }}" target="_blank" class="aariz-btn-link">💾 Figshare Dataset Download</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="aariz-grid">
+          <div class="aariz-stat-card">
+            <div class="aariz-stat-num">{{ aariz.total_images }}</div>
+            <div class="aariz-stat-lbl">Annotated Radiographs (LCRs)</div>
+          </div>
+          <div class="aariz-stat-card">
+            <div class="aariz-stat-num">{{ aariz.device_count }}</div>
+            <div class="aariz-stat-lbl">Radiographic Device Types</div>
+          </div>
+          <div class="aariz-stat-card">
+            <div class="aariz-stat-num">{{ aariz.landmarks_count }}</div>
+            <div class="aariz-stat-lbl">Expert Annotated Landmarks</div>
+          </div>
+          <div class="aariz-stat-card">
+            <div class="aariz-stat-num">CVM 1-6</div>
+            <div class="aariz-stat-lbl">Maturation Stages Labeled</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+        <section class="card">
+          <div class="card-title">
+            <span>Benchmark Accuracy Metrics (Aariz Test Set)</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Evaluation Metric</th>
+                <th>Baseline Performance</th>
+                <th>Clinical Benchmark Target</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Mean Radial Error (MRE)</strong></td>
+                <td><code style="color:var(--primary-cyan)">{{ aariz.benchmark_metrics.mre_sd }}</code></td>
+                <td>&lt; 2.00 mm</td>
+              </tr>
+              <tr>
+                <td><strong>SDR @ 2.0 mm</strong></td>
+                <td><strong style="color:var(--accent-green)">{{ aariz.benchmark_metrics.sdr_2mm }}</strong></td>
+                <td>&gt; 80.0%</td>
+              </tr>
+              <tr>
+                <td><strong>SDR @ 2.5 mm</strong></td>
+                <td><strong style="color:var(--accent-green)">{{ aariz.benchmark_metrics.sdr_2_5mm }}</strong></td>
+                <td>&gt; 85.0%</td>
+              </tr>
+              <tr>
+                <td><strong>SDR @ 3.0 mm</strong></td>
+                <td><strong style="color:var(--accent-green)">{{ aariz.benchmark_metrics.sdr_3mm }}</strong></td>
+                <td>&gt; 90.0%</td>
+              </tr>
+              <tr>
+                <td><strong>SDR @ 4.0 mm</strong></td>
+                <td><strong style="color:var(--accent-green)">{{ aariz.benchmark_metrics.sdr_4mm }}</strong></td>
+                <td>&gt; 95.0%</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <div class="card-title">
+            <span>PyTorch AarizDataset Integration Code</span>
+          </div>
+          <div class="code-viewer-box">{{ aariz.code_snippet }}</div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- TAB 3: PATIENT CASE HISTORY -->
+  <div id="tab-history" class="tab-content">
+    <main>
+      <section class="card">
+        <div class="history-header">
+          <h2>📋 Patient Cephalometric Case History</h2>
+          <button class="btn-primary" style="width:auto; margin:0;" onclick="alert('Exporting full case history log...')">📥 Export All Reports</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient ID</th>
+                <th>Patient Name</th>
+                <th>Age / Gender</th>
+                <th>Analysis Date</th>
+                <th>SNA / SNB / ANB</th>
+                <th>Skeletal Pattern</th>
+                <th>CVM Stage</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable">
+              <!-- Loaded via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TAB 4: MODEL & SETTINGS -->
+  <div id="tab-settings" class="tab-content">
+    <main style="max-width: 900px;">
+      <section class="card">
+        <div class="card-title">
+          <span>⚙️ ML Model Hook & Inference Settings</span>
+        </div>
+
+        <div class="form-group">
+          <label>PyTorch Checkpoint Model Path (`.pth` / `.onnx` / `.h5`)</label>
+          <input type="text" value="models/cephalometric_resnet50_aariz.pth" readonly>
+        </div>
+
+        <div class="form-group">
+          <label>Primary Model Architecture</label>
+          <select style="width:100%; padding:12px; border-radius: var(--radius-md); background:rgba(8,12,22,0.9); border:1px solid var(--border-color); color:var(--text-main);">
+            <option>Aariz ResNet-50 Landmark Regressor (Nature 2025 Baseline)</option>
+            <option>UNet Dual-Task (Landmarks + CVM Classification)</option>
+            <option>TransUNet Vision Transformer</option>
+            <option selected>Flask Demo Placeholder Engine v1.0</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Confidence Threshold Cutoff: <span id="confVal">90%</span></label>
+          <input type="range" min="50" max="99" value="90" oninput="document.getElementById('confVal').textContent = this.value + '%'">
+        </div>
+
+        <button class="btn-primary" onclick="alert('Settings updated successfully!')">Save Model Settings</button>
+      </section>
+    </main>
+  </div>
+
+  <!-- JavaScript Navigation & Application Logic -->
+  <script>
+    // Tab Navigation Logic
+    const tabButtons = document.querySelectorAll(".nav-tab-item");
+    const tabContents = document.querySelectorAll(".tab-content");
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabButtons.forEach(b => b.classList.remove("active"));
+        tabContents.forEach(c => c.classList.remove("active"));
+        
+        btn.classList.add("active");
+        const targetId = btn.dataset.tab;
+        document.getElementById(targetId).classList.add("active");
+
+        if (targetId === "tab-history") {
+          loadPatientHistory();
+        }
+      });
+    });
+
+    // Auth Modal Logic
+    const authModal = document.getElementById("authModal");
+    const btnOpenAuth = document.getElementById("btnOpenAuth");
+    const btnCloseAuth = document.getElementById("btnCloseAuth");
+    const quickRoleBtns = document.querySelectorAll(".btn-role-quick");
+
+    btnOpenAuth.addEventListener("click", () => authModal.classList.add("active"));
+    btnCloseAuth.addEventListener("click", () => authModal.classList.remove("active"));
+
+    quickRoleBtns.forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const role = btn.dataset.role;
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: role })
+        });
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById("hdrAvatar").textContent = data.user.avatar;
+          document.getElementById("hdrName").textContent = data.user.name;
+          document.getElementById("hdrRole").textContent = data.user.role;
+          authModal.classList.remove("active");
+        }
+      });
+    });
+
+    function handleLoginSubmit() {
+      const email = document.getElementById("authEmail").value;
+      document.getElementById("hdrName").textContent = email.split("@")[0];
+      authModal.classList.remove("active");
+    }
+
+    // Load Patient History
+    async function loadPatientHistory() {
+      const res = await fetch("/api/history");
+      const data = await res.json();
+      const tbody = document.getElementById("historyTable");
+      tbody.innerHTML = "";
+      if (data.success && data.history) {
+        data.history.forEach(pat => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td><span class="patient-badge">${pat.id}</span></td>
+            <td><strong>${pat.name}</strong></td>
+            <td>${pat.age} yrs / ${pat.gender}</td>
+            <td>${pat.date}</td>
+            <td><code style="color:var(--primary-cyan)">SNA: ${pat.sna}°, SNB: ${pat.snb}°, ANB: ${pat.anb}°</code></td>
+            <td><strong>${pat.classification}</strong></td>
+            <td><span class="cat-badge skeletal">${pat.cvm_stage}</span></td>
+            <td><button class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="window.print()">🖨️ Report</button></td>
+          `;
+          tbody.appendChild(row);
+        });
+      }
+    }
+
+    // Workstation Interaction Logic
+    let selectedSample = null;
+    let selectedFile = null;
+    let currentLandmarks = [];
+    let currentImage = new Image();
+    let imageWidth = 0;
+    let imageHeight = 0;
+
+    let zoomLevel = 1.0;
+    let showPoints = true;
+    let showLabels = true;
+    let showLines = true;
+    let currentCategoryFilter = "all";
+
+    const dropzone = document.getElementById("dropzone");
+    const imageInput = document.getElementById("imageInput");
+    const sampleCards = document.querySelectorAll(".sample-card");
+    const predictBtn = document.getElementById("predictBtn");
+    const statusBox = document.getElementById("status");
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const placeholder = document.getElementById("placeholder");
+    const viewport = document.getElementById("viewport");
+    const tooltip = document.getElementById("tooltip");
+
+    const landmarkTable = document.getElementById("landmarkTable");
+    const searchInput = document.getElementById("searchInput");
+    const filterChips = document.querySelectorAll(".filter-chip");
+
+    const valSNA = document.getElementById("valSNA");
+    const valSNB = document.getElementById("valSNB");
+    const valANB = document.getElementById("valANB");
+    const valSkeletalClass = document.getElementById("valSkeletalClass");
+
+    sampleCards.forEach(card => {
+      card.addEventListener("click", () => {
+        sampleCards.forEach(c => c.classList.remove("active"));
+        card.classList.add("active");
+        selectedSample = card.dataset.filename;
+        selectedFile = null;
+        imageInput.value = "";
+        statusBox.innerHTML = `<span>ℹ️ Selected <strong>${selectedSample}</strong>. Click "Run Landmark Detection".</span>`;
+      });
+    });
+
+    dropzone.addEventListener("click", () => imageInput.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files[0]);
+    });
+
+    imageInput.addEventListener("change", (e) => {
+      if (e.target.files.length) handleFileSelect(e.target.files[0]);
+    });
+
+    function handleFileSelect(file) {
+      selectedFile = file;
+      selectedSample = null;
+      sampleCards.forEach(c => c.classList.remove("active"));
+      statusBox.innerHTML = `<span>📁 Selected <strong>${file.name}</strong>. Ready to detect landmarks.</span>`;
+    }
+
+    predictBtn.addEventListener("click", async () => {
+      if (!selectedFile && !selectedSample) {
+        statusBox.innerHTML = `<span style="color:var(--accent-pink)">⚠️ Please select a sample X-ray or upload an image file first.</span>`;
+        return;
+      }
+
+      predictBtn.disabled = true;
+      statusBox.innerHTML = `<span>⏳ Processing image with landmark detection pipeline...</span>`;
+
+      try {
+        let response;
+        if (selectedFile) {
+          const formData = new FormData();
+          formData.append("image", selectedFile);
+          response = await fetch("/predict", { method: "POST", body: formData });
+        } else {
+          response = await fetch("/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sample: selectedSample })
+          });
+        }
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Prediction failed");
+
+        currentLandmarks = data.landmarks;
+        imageWidth = data.image_width;
+        imageHeight = data.image_height;
+
+        if (data.angles) {
+          valSNA.textContent = data.angles.sna ? `${data.angles.sna.value}°` : "--°";
+          valSNB.textContent = data.angles.snb ? `${data.angles.snb.value}°` : "--°";
+          valANB.textContent = data.angles.anb ? `${data.angles.anb.value}°` : "--°";
+          valSkeletalClass.textContent = data.angles.skeletal_class || "Class I";
+        }
+
+        currentImage.onload = () => {
+          placeholder.style.display = "none";
+          renderCanvas();
+        };
+        currentImage.src = data.image_url;
+
+        fillTable(currentLandmarks);
+        statusBox.innerHTML = `<span style="color:var(--accent-green)">✅ Detection complete! 19 anatomical landmarks predicted.</span>`;
+      } catch (err) {
+        statusBox.innerHTML = `<span style="color:var(--accent-pink)">❌ Error: ${err.message}</span>`;
+      } finally {
+        predictBtn.disabled = false;
+      }
+    });
+
+    function renderCanvas() {
+      if (!currentImage.src || !imageWidth) return;
+
+      const maxW = viewport.clientWidth - 20;
+      const maxH = viewport.clientHeight - 20;
+      const baseScale = Math.min(maxW / imageWidth, maxH / imageHeight, 1);
+      const drawScale = baseScale * zoomLevel;
+
+      canvas.width = Math.round(imageWidth * drawScale);
+      canvas.height = Math.round(imageHeight * drawScale);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+
+      const pointMap = {};
+      currentLandmarks.forEach(p => { pointMap[p.symbol] = { x: p.x * drawScale, y: p.y * drawScale }; });
+
+      if (showLines) {
+        ctx.lineWidth = 1.5;
+        if (pointMap["S"] && pointMap["N"]) drawLine(pointMap["S"], pointMap["N"], "rgba(0, 242, 254, 0.7)");
+        if (pointMap["N"] && pointMap["A"]) drawLine(pointMap["N"], pointMap["A"], "rgba(0, 242, 254, 0.4)");
+        if (pointMap["N"] && pointMap["B"]) drawLine(pointMap["N"], pointMap["B"], "rgba(0, 242, 254, 0.4)");
+        if (pointMap["Go"] && pointMap["Me"]) drawLine(pointMap["Go"], pointMap["Me"], "rgba(255, 209, 102, 0.7)");
+        if (pointMap["Po"] && pointMap["Or"]) drawLine(pointMap["Po"], pointMap["Or"], "rgba(157, 78, 221, 0.7)");
+      }
+
+      if (showPoints) {
+        currentLandmarks.forEach(p => {
+          if (currentCategoryFilter !== "all" && p.category !== currentCategoryFilter) return;
+
+          const cx = p.x * drawScale;
+          const cy = p.y * drawScale;
+
+          let color = "#00f2fe";
+          if (p.category === "Dental") color = "#ffd166";
+          if (p.category === "Soft Tissue") color = "#ff2a6d";
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+          ctx.fillStyle = color + "33";
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+
+          if (showLabels) {
+            ctx.font = "bold 11px 'Plus Jakarta Sans', sans-serif";
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowBlur = 4;
+            ctx.shadowColor = "#000";
+            ctx.fillText(`${p.id}. ${p.symbol}`, cx + 8, cy - 6);
+            ctx.shadowBlur = 0;
+          }
+        });
+      }
+    }
+
+    function drawLine(p1, p2, color) {
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.strokeStyle = color;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    canvas.addEventListener("mousemove", (e) => {
+      if (!currentLandmarks.length) return;
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      const drawScale = Math.min((viewport.clientWidth - 20) / imageWidth, (viewport.clientHeight - 20) / imageHeight, 1) * zoomLevel;
+
+      let hovered = null;
+      for (let p of currentLandmarks) {
+        const cx = p.x * drawScale;
+        const cy = p.y * drawScale;
+        if (Math.hypot(mouseX - cx, mouseY - cy) <= 10) {
+          hovered = p;
+          break;
+        }
+      }
+
+      if (hovered) {
+        tooltip.style.display = "block";
+        tooltip.style.left = `${mouseX + 15}px`;
+        tooltip.style.top = `${mouseY + 15}px`;
+        document.getElementById("ttTitle").textContent = `${hovered.id}. ${hovered.name} (${hovered.symbol})`;
+        document.getElementById("ttMeta").textContent = `${hovered.category} • X:${hovered.x}, Y:${hovered.y}`;
+      } else {
+        tooltip.style.display = "none";
+      }
+    });
+
+    canvas.addEventListener("mouseleave", () => tooltip.style.display = "none");
+
+    document.getElementById("btnZoomIn").addEventListener("click", () => { zoomLevel = Math.min(zoomLevel + 0.25, 3.0); renderCanvas(); });
+    document.getElementById("btnZoomOut").addEventListener("click", () => { zoomLevel = Math.max(zoomLevel - 0.25, 0.5); renderCanvas(); });
+    document.getElementById("btnResetZoom").addEventListener("click", () => { zoomLevel = 1.0; renderCanvas(); });
+    document.getElementById("btnTogglePoints").addEventListener("click", function() { showPoints = !showPoints; this.classList.toggle("active", showPoints); renderCanvas(); });
+    document.getElementById("btnToggleLabels").addEventListener("click", function() { showLabels = !showLabels; this.classList.toggle("active", showLabels); renderCanvas(); });
+    document.getElementById("btnToggleLines").addEventListener("click", function() { showLines = !showLines; this.classList.toggle("active", showLines); renderCanvas(); });
+
+    filterChips.forEach(chip => {
+      chip.addEventListener("click", () => {
+        filterChips.forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentCategoryFilter = chip.dataset.cat;
+        fillTable(currentLandmarks);
+        renderCanvas();
+      });
+    });
+
+    searchInput.addEventListener("input", () => fillTable(currentLandmarks));
+
+    function fillTable(points) {
+      if (!points || !points.length) return;
+      const query = searchInput.value.toLowerCase().trim();
+      landmarkTable.innerHTML = "";
+
+      const filtered = points.filter(p => {
+        const matchCat = currentCategoryFilter === "all" || p.category === currentCategoryFilter;
+        const matchQuery = p.name.toLowerCase().includes(query) || p.symbol.toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      if (!filtered.length) {
+        landmarkTable.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-dim); padding: 20px;">No landmarks match query.</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(p => {
+        const row = document.createElement("tr");
+        let catClass = "skeletal";
+        if (p.category === "Dental") catClass = "dental";
+        if (p.category === "Soft Tissue") catClass = "soft-tissue";
+        const confPct = Math.round(p.confidence * 100);
+
+        row.innerHTML = `
+          <td><strong>${p.id}</strong></td>
+          <td><strong>${p.name}</strong></td>
+          <td><code style="color:var(--primary-cyan)">${p.symbol}</code></td>
+          <td><span class="cat-badge ${catClass}">${p.category}</span></td>
+          <td><span class="coord-tag">X: ${p.x}, Y: ${p.y}</span></td>
+          <td>${confPct}%</td>
+        `;
+        landmarkTable.appendChild(row);
+      });
+    }
+
+    document.getElementById("btnExportCSV").addEventListener("click", () => {
+      if (!currentLandmarks.length) return alert("No landmarks to export.");
+      let csv = "Index,Landmark Name,Symbol,Category,X,Y,Confidence\n";
+      currentLandmarks.forEach(p => { csv += `${p.id},"${p.name}",${p.symbol},${p.category},${p.x},${p.y},${p.confidence}\n`; });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "cephavision_landmarks.csv";
+      a.click();
+    });
+
+    document.getElementById("btnExportJSON").addEventListener("click", () => {
+      if (!currentLandmarks.length) return alert("No landmarks to export.");
+      const a = document.createElement("a");
+      a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentLandmarks, null, 2));
+      a.download = "cephavision_landmarks.json";
+      a.click();
+    });
+
+    document.getElementById("btnPrintReport").addEventListener("click", () => window.print());
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (sampleCards.length) sampleCards[0].click();
+    });
+
+    window.addEventListener("resize", renderCanvas);
+  </script>
+</body>
+</html>
