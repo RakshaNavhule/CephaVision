@@ -12,6 +12,10 @@ This deployment keeps the React app and FastAPI API on one Cloud Run origin. The
 - Grant the Cloud Run runtime service account access to those secrets. Give it Secret Manager Secret Accessor and Cloud Run's usual logging permissions. Give the Cloud Build service account Artifact Registry Writer, Cloud Run Admin, Service Account User for the runtime identity, and Secret Manager access needed for the deployed service.
 - In `cloudbuild.yaml`, replace the default substitutions with your allowlisted email, Cloudflare account endpoint, bucket, and scheduler service account. The file contains no credentials.
 
+## Checks before deployment
+
+GitHub Actions runs the checks in `.github/workflows/ci.yml` on pushes and pull requests to `main`: frontend lint/build, backend syntax/workflow tests, Cloud Build YAML parsing, and a Docker image build. Wait for all three jobs to pass before creating the Cloud Build deployment trigger. Husky hooks are not required; the workflow is the shared check. Later, protect `main` and require these checks before merging if Cloud Build is set to deploy every push.
+
 ## First deployment
 
 1. In Google Cloud, enable Cloud Run, Cloud Build, Artifact Registry, Secret Manager, Cloud Scheduler, and the Cloud Build GitHub app. Create an Artifact Registry Docker repository named `cephavision` in `asia-south1`.
