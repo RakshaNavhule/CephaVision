@@ -6,10 +6,13 @@ import os
 import shutil
 import tempfile
 import uuid
+from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 TEST_ROOT = Path(tempfile.mkdtemp(prefix="cephavision-e2e-")).resolve()
 os.environ["CEPHAVISION_DB_PATH"] = str(TEST_ROOT / "data" / "e2e.sqlite3")
@@ -18,6 +21,8 @@ if os.getenv("CEPHAVISION_KEEP_E2E_ARTIFACTS") != "1":
     atexit.register(lambda: shutil.rmtree(TEST_ROOT) if TEST_ROOT.exists() and TEST_ROOT.name.startswith("cephavision-e2e-") else None)
 
 from backend.main import app  # noqa: E402
+from backend.api import routes as api_routes  # noqa: E402
+from backend.services.predictor import MockPredictor  # noqa: E402
 
 client = TestClient(app)
 TEST_EMAIL = f"e2e-{uuid.uuid4().hex[:10]}@example.test"
@@ -61,11 +66,22 @@ def saved_analysis():
     assert model.json()["model"]["status"] == health.json()["model_status"]
     assert model.json()["model"]["landmark_count"] == 29
 
-    sample = client.get("/samples/sample1.png")
-    assert sample.status_code == 200 and sample.content.startswith(b"\xff\xd8\xff")
-    detected = client.post("/api/analyze", files={"image": ("e2e-ceph.jpg", sample.content, "image/jpeg")})
+    # Keep the real checkpoint load above as a deployment smoke check, but do
+    # not depend on local sample X-rays (which are deliberately excluded from
+    # Git because they may contain patient information). The workflow test
+    # exercises upload, persistence, review, and reporting with synthetic data.
+    image_buffer = BytesIO()
+    Image.new("L", (800, 600), color=128).save(image_buffer, format="JPEG")
+    test_predictor = MockPredictor()
+    test_predictor.model_info = model.json()["model"]
+    with patch.object(api_routes, "get_predictor", return_value=test_predictor):
+        detected = client.post(
+            "/api/analyze",
+            files={"image": ("e2e-generated-demo.jpg", image_buffer.getvalue(), "image/jpeg")},
+        )
     assert detected.status_code == 200, detected.text
     result = detected.json()
+    assert result["model"]["status"] == "Trained Model"
     assert result["image"]["url"].startswith(f"/uploads/{TEST_USER_ID}/")
     assert client.get(result["image"]["url"]).status_code == 200
     assert len(result["landmarks"]) == 29
