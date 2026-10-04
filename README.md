@@ -2,53 +2,22 @@
 
 **CephaVision** is a local research workspace for automated landmark detection on lateral cephalometric X-rays. It connects the supplied Aariz 29-landmark YOLO pose checkpoint to an interactive React review interface and a FastAPI service.
 
-The active application is the React frontend and `backend/main.py` FastAPI service. The root `app.py`, `templates/`, and `static/` files are an older Flask demonstration and are not part of the Cloud Run image. Follow [DEPLOYMENT.md](DEPLOYMENT.md) for the private hosted setup.
+The active application is the React frontend and `backend/main.py` FastAPI service. An earlier Flask demonstration is kept under `legacy/flask-demo/` for reference; it is not part of the active app or Cloud Run image. Follow [DEPLOYMENT.md](DEPLOYMENT.md) for the hosted demo setup.
 
 ---
 
 ## 📁 Project Architecture
 
 ```text
-cephavision/
-│
-├── frontend/                     # React + Vite + TypeScript + Tailwind CSS
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── Navbar.tsx        # Navigation header
-│   │   │   ├── ImageViewer.tsx   # Canvas overlay with scaling, zoom, pan & point selection
-│   │   │   ├── UploadPanel.tsx   # Image input, metadata & realistic preprocessing state
-│   │   │   ├── LandmarkList.tsx  # 29 landmark list with search & confidence scores
-│   │   │   ├── MeasurementPanel.tsx # Post-validation cephalometric measurements
-│   │   │   └── ModelStatus.tsx   # Prototype model specs card
-│   │   ├── pages/
-│   │   │   ├── Home.tsx          # Landing screen & workflow steps
-│   │   │   ├── Analysis.tsx      # Main workstation interface
-│   │   │   └── Methodology.tsx   # Research methodology & benchmark setup
-│   │   ├── services/
-│   │   │   └── api.ts            # API service client
-│   │   ├── App.tsx
-│   │   └── index.css             # Tailwind CSS & medical dark design tokens
-│   ├── package.json
-│   └── vite.config.ts
-│
-├── backend/                      # Python + FastAPI + Uvicorn
-│   ├── main.py                   # FastAPI entry point
-│   ├── api/
-│   │   └── routes.py             # REST endpoints (/api/analyze, /api/model-info, /api/samples)
-│   ├── services/
-│   │   ├── preprocessing.py      # Image validation & preprocessing
-│   │   ├── predictor.py          # Aariz keypoint schema + trained YOLO pose adapter
-│   │   └── measurements.py       # Cephalometric angles (SNA, SNB, ANB, FMA)
-│   ├── models/
-│   │   └── model.py              # PyTorch ResNet-50 landmark model blueprint
-│   ├── datasets/
-│   │   └── aariz_dataset.py      # PyTorch AarizDataset loader interface
-│   ├── requirements.txt
-│   └── tests/test_workflow_e2e.py # Isolated end-to-end API workflow tests
-│
-├── data/                         # Dataset structure guide
-│   └── README.md
-│
+CephaVision_phase_review_demo/
+├── backend/                # FastAPI API, inference model, persistence, services, tests
+├── frontend/               # React + Vite application
+├── data/                   # Dataset structure notes (no image dataset)
+├── legacy/flask-demo/      # Archived Flask prototype; not used by the active app
+├── .env.example            # Local configuration template; real .env stays untracked
+├── cloudbuild.yaml         # Build and deploy configuration for Cloud Run
+├── Dockerfile              # Combined frontend/API CPU-model container
+├── DEPLOYMENT.md           # Cloud setup and operational checklist
 └── README.md
 ```
 

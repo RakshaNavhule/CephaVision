@@ -17,6 +17,4 @@ frontend/.vite
 .pytest_cache
 reports
 *.pdf
-app.py
-templates
-static
+legacy/
